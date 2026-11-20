@@ -8,7 +8,7 @@ import {
 } from "@blastctrl/rent-reclaimer";
 import { address, createSolanaRpc } from "@solana/kit";
 
-export const RECLAIM_URL = "https://reclaim.blastctrl.com";
+export const RECLAIM_URL = "https://reclaim.blastctrl.com/?utm_source=mcp";
 export const ACCOUNT_LIMIT = 5000;
 export const DETAIL_LIMIT = 20;
 export const SCAN_TIMEOUT_MS = 25_000;

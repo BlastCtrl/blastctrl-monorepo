@@ -8,7 +8,7 @@ import { DETAIL_LIMIT } from "./analysis";
 import { fetchMintDecimals, formatTokenAmount } from "./mints";
 
 export const REVOKE_URL =
-  "https://tools.blastctrl.com/spl-token-tools/revoke-delegations";
+  "https://tools.blastctrl.com/spl-token-tools/revoke-delegations?utm_source=mcp";
 
 const U64_MAX = 2n ** 64n - 1n;
 

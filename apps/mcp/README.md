@@ -217,6 +217,12 @@ enabled on the Vercel project. The event goes to the deployment's own
 `VERCEL_WEB_ANALYTICS_ENDPOINT` to the production domain. Visitor counts mean
 little here: the requests come from the AI client's servers, not from users.
 
+The links in the tool results carry `?utm_source=mcp`. The website
+(`apps/tools`, `src/lib/analytics.ts`) reads it and sends `referred_visit`
+when someone arrives through such a link, and `referred_tx_sent` for each
+transaction they then send in that tab, both with the tool and `ref: "mcp"`.
+Together with `mcp_tool_call` that gives calls, visits and transactions.
+
 ## Sources
 
 - [OpenAI MCP quickstart](https://developers.openai.com/plugins/build/app-quickstart)

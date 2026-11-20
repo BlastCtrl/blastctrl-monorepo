@@ -101,7 +101,7 @@ describe("MCP over real local HTTP", () => {
         grossLamports: "2039280",
         estimatedNetLamports: "2006738",
       },
-      reclaimUrl: "https://reclaim.blastctrl.com",
+      reclaimUrl: "https://reclaim.blastctrl.com/?utm_source=mcp",
     });
     expect(scan.mock.calls[0]![0]).toBe(address);
   });

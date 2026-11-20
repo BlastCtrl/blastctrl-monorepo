@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  captureReferral,
   redactEvent,
   setAnalyticsContext,
   setAnalyticsTool,
@@ -36,6 +37,8 @@ export function AppAnalytics() {
 
   useEffect(() => {
     setAnalyticsTool(tool);
+    // After the tool is set, so a referred visit names the landing page.
+    captureReferral(window.location.search);
   }, [tool]);
 
   useEffect(() => {

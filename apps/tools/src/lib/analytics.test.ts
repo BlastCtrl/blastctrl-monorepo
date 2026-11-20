@@ -5,12 +5,14 @@ vi.mock("@vercel/analytics", () => ({ track }));
 
 import { withTxSentTracking } from "@/connector/app-rpc";
 import {
+  captureReferral,
   redactEvent,
   redactPath,
   setAnalyticsContext,
   setAnalyticsTool,
   toolFromSegments,
   trackToolAttempt,
+  trackTxSent,
   walletLabel,
 } from "./analytics";
 
@@ -140,5 +142,50 @@ describe("withTxSentTracking", () => {
     const other = withTxSentTracking(async () => ({ result: 1 }) as never);
     await other({ payload: payload("getSlot") });
     expect(track).not.toHaveBeenCalled();
+  });
+});
+
+describe("referrals", () => {
+  it("attributes a visit and later transactions to the link's source", () => {
+    const stored = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => void stored.set(key, value),
+    });
+    setAnalyticsTool("/reclaim-sol");
+
+    captureReferral("?utm_source=newsletter");
+    trackTxSent();
+    expect(track.mock.calls.map(([name]) => name)).toEqual(["tx_sent"]);
+    track.mockClear();
+
+    captureReferral("?utm_source=mcp");
+    captureReferral("?utm_source=mcp");
+    expect(track.mock.calls).toEqual([
+      ["referred_visit", { tool: "/reclaim-sol", ref: "mcp" }],
+    ]);
+    expect(stored.get("blastctrl:referral")).toBe("mcp");
+    track.mockClear();
+
+    // Another page of the session, with no query left.
+    setAnalyticsTool("/spl-token-tools/revoke-delegations");
+    captureReferral("");
+    trackTxSent();
+    expect(track.mock.calls).toEqual([
+      [
+        "tx_sent",
+        { tool: "/spl-token-tools/revoke-delegations", wallet: "phantom" },
+      ],
+      [
+        "referred_tx_sent",
+        { tool: "/spl-token-tools/revoke-delegations", ref: "mcp" },
+      ],
+    ]);
+    track.mockClear();
+
+    setAnalyticsContext({ wallet: "phantom", mainnet: false });
+    trackTxSent();
+    expect(track).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 });

@@ -6,6 +6,9 @@ import { track, type BeforeSendEvent } from "@vercel/analytics";
  * as the connector's slug ("phantom", "solflare", "walletconnect"). Never an
  * address, signature, amount or anything else that identifies a user.
  *
+ * The exception is the two `referred_*` events, which carry the tool and the
+ * referral source instead of the wallet: see `captureReferral`.
+ *
  * Events are only sent on mainnet, so devnet and testnet testing stays out of
  * the numbers. In development `<Analytics />` logs them to the console
  * instead of sending them.
@@ -102,4 +105,42 @@ export function trackToolAttempt() {
 /** The RPC accepted a transaction. Once per transaction. */
 export function trackTxSent() {
   send("tx_sent");
+  if (context.mainnet && referral) {
+    track("referred_tx_sent", { tool: currentTool(), ref: referral });
+  }
+}
+
+// Sources that put `?utm_source=` on their links to the site. "mcp" is the
+// BlastCtrl MCP server (apps/mcp), in the links its tool results return.
+const REFERRAL_SOURCES = new Set(["mcp"]);
+const REFERRAL_KEY = "blastctrl:referral";
+let referral: string | null = null;
+
+/**
+ * Reads the referral source from the landing URL's query and keeps it for
+ * the tab's session, so that transactions sent later, on any page of the
+ * same domain, are attributed to it. Sends `referred_visit` once per session.
+ * Call after `setAnalyticsTool`.
+ */
+export function captureReferral(search: string) {
+  if (referral) return;
+  let stored: string | null = null;
+  try {
+    stored = sessionStorage.getItem(REFERRAL_KEY);
+  } catch {
+    // No storage (private mode, blocked site data): attribute this page only.
+  }
+  if (stored && REFERRAL_SOURCES.has(stored)) {
+    referral = stored;
+    return;
+  }
+  const source = new URLSearchParams(search).get("utm_source");
+  if (!source || !REFERRAL_SOURCES.has(source)) return;
+  referral = source;
+  try {
+    sessionStorage.setItem(REFERRAL_KEY, source);
+  } catch {
+    // As above.
+  }
+  track("referred_visit", { tool: currentTool(), ref: source });
 }
