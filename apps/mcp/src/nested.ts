@@ -11,7 +11,7 @@ import { DETAIL_LIMIT } from "./analysis";
 import { fetchMintDecimals, formatTokenAmount } from "./mints";
 
 export const RECOVER_NESTED_URL =
-  "https://tools.blastctrl.com/spl-token-tools/recover-nested";
+  "https://tools.blastctrl.com/spl-token-tools/recover-nested?utm_source=mcp";
 /** Each ATA costs two RPC requests, all inside the scan deadline. */
 export const NESTED_PARENT_LIMIT = 500;
 export const NESTED_CONCURRENCY = 10;
