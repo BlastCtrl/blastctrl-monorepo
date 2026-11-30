@@ -33,6 +33,13 @@ export default function Tokens() {
       active: true,
     },
     {
+      name: "Check a mint's rent",
+      href: "/spl-token-tools/mint-rent",
+      description:
+        "Paste a mint address to see how much excess rent the mint holds and which wallet can reclaim it.",
+      active: true,
+    },
+    {
       name: "Distributor",
       href: "/spl-token-tools/distributor",
       description: "Send SOL to many wallets",

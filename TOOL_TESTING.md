@@ -511,6 +511,19 @@ map custom stake codes to names with `getStakeErrorMessage`.
   fees and confidential-transfer extensions, DAS names, excess from the
   rent reduction (surfnet rent is still 6960 lamports/byte). UI not exercised.
 
+- [ ] **Mint rent check** (`mint-rent`, `src/state/queries/use-mint-rent.ts`)
+
+  Read-only: no transaction, no wallet. Not run on a surfnet. The lookup is
+  `checkMintRent` in `@blastctrl/rent-reclaimer` (10 unit tests on a stubbed
+  RPC). By hand in the browser on mainnet, 2026-11-30, no wallet connected:
+  multisig authority (USDC 2 of 4, USDT, PYUSD on Token-2022 with
+  extensions), no mint authority (BONK, JTO), program-derived authority with
+  no account (JitoSOL) and with a program-owned one (USDS), a token account
+  (offers its mint), a wallet, an unused address, and a malformed one.
+  **Not seen in the browser:** a plain wallet authority, the connected
+  wallet being the authority or a multisig signer, a mint with no excess
+  (the check-back note), devnet and testnet.
+
 - [ ] **Distributor (Solace airdrops)** (`distributor`, `distributor/new`, `distributor/[airdropId]`)
 
   By hand on mainnet against the deployed Solace backend (2026-10-23, the

@@ -65,4 +65,9 @@ export const navigation = [
     href: "/spl-token-tools/reclaim-rent",
     in: "Tokens",
   },
+  {
+    name: "Check a mint's rent",
+    href: "/spl-token-tools/mint-rent",
+    in: "Tokens",
+  },
 ];

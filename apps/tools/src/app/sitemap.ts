@@ -26,6 +26,7 @@ const paths = [
   "/spl-token-tools/close-empty",
   "/spl-token-tools/create-token",
   "/spl-token-tools/distributor",
+  "/spl-token-tools/mint-rent",
   "/spl-token-tools/reclaim-rent",
   "/spl-token-tools/recover-nested",
   "/spl-token-tools/revoke-delegations",
