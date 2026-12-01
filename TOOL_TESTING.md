@@ -531,10 +531,12 @@ map custom stake codes to names with `getStakeErrorMessage`.
   fee and 5,000 lamports. Nothing was signed or sent.
   On devnet in the browser (2026-12-01): the check of devnet's USDC mint
   (multisig authority, no image).
-  **Not seen in the browser:** the connected wallet being the authority
-  (the reclaim button, its progress, the result), another wallet being
-  connected, a multisig signer being connected, a mint with no excess,
-  testnet.
+  **By hand on devnet (2026-12-01, the user):** a Token program mint made
+  with `spl-token create-token`, about 0.15 SOL of excess, reclaimed from
+  the page with the mint authority's wallet connected.
+  **Not run with a real wallet:** a Token-2022 mint's reclaim (simulated
+  only), another wallet being connected, a multisig signer being connected.
+  Not seen at all: a mint with no excess, testnet.
 
 - [ ] **Distributor (Solace airdrops)** (`distributor`, `distributor/new`, `distributor/[airdropId]`)
 
