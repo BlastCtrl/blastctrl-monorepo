@@ -511,6 +511,33 @@ map custom stake codes to names with `getStakeErrorMessage`.
   fees and confidential-transfer extensions, DAS names, excess from the
   rent reduction (surfnet rent is still 6960 lamports/byte). UI not exercised.
 
+- [ ] **Mint rent check** (`mint-rent`, `src/state/queries/use-mint-rent.ts`)
+
+  Not run on a surfnet. The lookup is `checkMintRent` in
+  `@blastctrl/rent-reclaimer` (10 unit tests on a stubbed RPC). By hand in
+  the browser on mainnet, 2026-11-30, no wallet connected: multisig
+  authority (USDC 2 of 4, USDT, PYUSD on Token-2022 with extensions), no
+  mint authority (BONK, JTO), program-derived authority with no account
+  (JitoSOL) and with a program-owned one (USDS), a wallet authority (cbBTC,
+  which offers to connect), a token account (offers its mint), a wallet, an
+  unused address, and a malformed one.
+  **Reclaim (2026-12-01):** when the connected wallet is the mint
+  authority, the page sends the withdrawal through reclaim-rent's own path
+  (`mintAsReclaimable` → `useReclaimExcess` → `buildReclaimInstructions`),
+  with no service fee (`fee: null`). Simulated on mainnet, unsigned, with the authority
+  as fee payer, for four wallet-controlled mints (cbBTC on Token, three
+  xStocks on Token-2022), each with no fee and with a 5% fee: no error, the
+  mint left at exactly its minimum, the wallet up by the excess less the
+  fee and 5,000 lamports. Nothing was signed or sent.
+  On devnet in the browser (2026-12-01): the check of devnet's USDC mint
+  (multisig authority, no image).
+  **By hand on devnet (2026-12-01, the user):** a Token program mint made
+  with `spl-token create-token`, about 0.15 SOL of excess, reclaimed from
+  the page with the mint authority's wallet connected.
+  **Not run with a real wallet:** a Token-2022 mint's reclaim (simulated
+  only), another wallet being connected, a multisig signer being connected.
+  Not seen at all: a mint with no excess, testnet.
+
 - [ ] **Distributor (Solace airdrops)** (`distributor`, `distributor/new`, `distributor/[airdropId]`)
 
   By hand on mainnet against the deployed Solace backend (2026-10-23, the

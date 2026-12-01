@@ -11,6 +11,11 @@ React, wallet or environment-variable dependency.
   size. Throws `ScanLimitError` past `maxAccounts` token accounts.
 - `lookupReclaimableMint(rpc, mint, owner)`: one mint by address, with the
   same authority rule (the paste box on the tool's Mints tab).
+- `checkMintRent(rpc, mint)`: whether an address is a mint, what it holds
+  above the rent-exempt minimum, and who has to sign to withdraw that: a
+  wallet, a token program multisig and its signers, a program, or the mint's
+  own keypair when it has no mint authority. Asks about no wallet in
+  particular (the mint rent checker, `spl-token-tools/mint-rent`).
 - `excessLamports`, `closes`, `reclaimLamports`, `keepOpenReason`, `feeBase`:
   what an account returns and whether it can close.
 - `quoteReclaim(accounts, closeEmpty, basisPoints)`: one preview scenario

@@ -1,13 +1,9 @@
-import {
-  isMintAccountData,
-  TOKEN_2022_PROGRAM_ADDRESS,
-} from "@blastctrl/kit-extensions";
-import { decodeMint, TOKEN_PROGRAM_ADDRESS } from "@solana-program/token";
+import { TOKEN_2022_PROGRAM_ADDRESS } from "@blastctrl/kit-extensions";
+import { TOKEN_PROGRAM_ADDRESS } from "@solana-program/token";
 import {
   address,
   fetchEncodedAccount,
   fetchEncodedAccounts,
-  unwrapOption,
   type Address,
   type EncodedAccount,
   type GetAccountInfoApi,
@@ -18,6 +14,7 @@ import {
 } from "@solana/kit";
 import type { DiscoveredAccount, ParsedTokenState } from "./accounts";
 import { keepOpenReason } from "./accounts";
+import { readMint } from "./mint-rent";
 
 /** The RPC methods a scan reads through. */
 export type ScanRpc = Rpc<
@@ -206,22 +203,9 @@ function classifyMint(
   | { status: "other-authority"; authority: Address }
   | { status: "no-authority" }
   | { status: "not-a-mint" } {
-  const program =
-    account.programAddress === TOKEN_PROGRAM_ADDRESS
-      ? ("token" as const)
-      : account.programAddress === TOKEN_2022_PROGRAM_ADDRESS
-        ? ("token-2022" as const)
-        : null;
-  if (!program || !isMintAccountData(account.data)) {
-    return { status: "not-a-mint" };
-  }
-
-  let authority: Address | null;
-  try {
-    authority = unwrapOption(decodeMint(account).data.mintAuthority);
-  } catch {
-    return { status: "not-a-mint" };
-  }
+  const mint = readMint(account);
+  if (!mint) return { status: "not-a-mint" };
+  const { program, authority } = mint;
 
   if (!authority) return { status: "no-authority" };
   if (authority !== owner) return { status: "other-authority", authority };

@@ -34,6 +34,12 @@ export default function Page() {
             Reclaim Excess Rent
           </Link>
           <Link
+            href="/spl-token-tools/mint-rent"
+            className="inline-flex items-center justify-center rounded-lg border-2 border-lime-600 px-3 py-1.5 text-lime-950 shadow-sm hover:bg-lime-50 sm:justify-start"
+          >
+            Check a mint&apos;s rent
+          </Link>
+          <Link
             href="/solana-nft-tools/update"
             className="inline-flex items-center justify-center rounded-lg border-2 border-indigo-600 px-3 py-1.5 text-indigo-950 shadow-sm hover:bg-indigo-50 sm:justify-start"
           >

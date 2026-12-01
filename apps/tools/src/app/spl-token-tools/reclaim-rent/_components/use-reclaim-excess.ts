@@ -6,7 +6,7 @@ import {
 } from "@/connector/send-batches";
 import { useKitClient, type KitClient } from "@/connector/use-kit-client";
 import { useMutation } from "@tanstack/react-query";
-import { SERVICE_FEE } from "./fee";
+import { SERVICE_FEE, type ServiceFee } from "./fee";
 import { buildReclaimInstructions } from "./reclaim-instructions";
 import type { ReclaimableAccount } from "./types";
 
@@ -21,6 +21,8 @@ type Variables = {
 
 type Options = BatchCallbacks & {
   onSettled?: () => void;
+  /** The service fee each transaction pays; null for none. */
+  fee?: ServiceFee | null;
 };
 
 /** Sends the batches through the kit client's wallet; see `sendBatches`. */
@@ -28,6 +30,7 @@ export function useReclaimExcess({
   onBatchResult,
   onStage,
   onSettled,
+  fee = SERVICE_FEE,
 }: Options) {
   const { client } = useKitClient();
 
@@ -35,7 +38,10 @@ export function useReclaimExcess({
     mutationFn: async (variables: Variables) => {
       if (!client) throw Error("Wallet is not connected");
       trackToolAttempt();
-      await sendReclaimBatches(client, variables, { onBatchResult, onStage });
+      await sendReclaimBatches(client, variables, fee, {
+        onBatchResult,
+        onStage,
+      });
     },
     onSettled,
   });
@@ -43,11 +49,13 @@ export function useReclaimExcess({
 
 /**
  * What the mutation does, outside React: each batch's closes and withdrawals
- * plus the service fee, sent through `sendBatches` in one wallet prompt.
+ * plus the service fee if there is one, sent through `sendBatches` in one
+ * wallet prompt.
  */
 async function sendReclaimBatches(
   client: KitClient,
   { batches, closeEmpty }: Variables,
+  fee: ServiceFee | null,
   callbacks: BatchCallbacks,
 ): Promise<void> {
   await sendBatches(
@@ -55,12 +63,7 @@ async function sendReclaimBatches(
     {
       sender: kitBatchSender(client),
       build: (batch) =>
-        buildReclaimInstructions(
-          batch.accounts,
-          client.payer,
-          SERVICE_FEE,
-          closeEmpty,
-        ),
+        buildReclaimInstructions(batch.accounts, client.payer, fee, closeEmpty),
     },
     callbacks,
   );

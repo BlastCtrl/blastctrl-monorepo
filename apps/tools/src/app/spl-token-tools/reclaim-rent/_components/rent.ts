@@ -5,7 +5,6 @@ import {
   type RentReductionStatus,
 } from "@blastctrl/rent-reclaimer";
 
-export { ACCOUNT_STORAGE_OVERHEAD, ORIGINAL_LAMPORTS_PER_BYTE };
 export const TOKEN_ACCOUNT_SIZE = 165;
 
 /**
@@ -19,7 +18,7 @@ export type RentStatus = RentReductionStatus;
 export const rentStatusKey = (network: string) =>
   ["rent-status", network] as const;
 
-export type RentStep = {
+type RentStep = {
   label: string;
   lamportsPerByte: number;
 };
@@ -76,7 +75,7 @@ export function isScheduled(status: RentStatus, index: number) {
  * remaining steps is set to go live. "unknown" means the gates couldn't be
  * read. "none" means the last step is live.
  */
-export type NextDrop = "none" | "scheduled" | "unscheduled" | "unknown";
+type NextDrop = "none" | "scheduled" | "unscheduled" | "unknown";
 
 export function nextDrop(status: RentStatus): NextDrop {
   const current = currentStepIndex(status.lamportsPerByte);

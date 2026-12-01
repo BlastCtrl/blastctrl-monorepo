@@ -9,6 +9,12 @@ export {
   type TokenProgram,
 } from "./accounts";
 export {
+  checkMintRent,
+  type MintReclaimer,
+  type MintRentCheck,
+  type MintRentRpc,
+} from "./mint-rent";
+export {
   ACCOUNTS_PER_TRANSACTION,
   FEE_PER_TRANSACTION,
   quoteReclaim,

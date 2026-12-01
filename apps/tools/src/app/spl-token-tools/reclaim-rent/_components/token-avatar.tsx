@@ -5,10 +5,14 @@ export function TokenAvatar({
   symbol,
   image,
   muted,
+  initials = true,
 }: {
+  /** Picks the circle's tint when there is no image, and is its initials. */
   symbol: string;
   image?: string;
   muted: boolean;
+  /** False leaves the tinted circle empty. */
+  initials?: boolean;
 }) {
   // DAS image links are often dead; fall back to the symbol badge when
   // the image fails to load.
@@ -47,7 +51,7 @@ export function TokenAvatar({
         color: `hsl(${hash} 55% 28%)`,
       }}
     >
-      {symbol.slice(0, 3)}
+      {initials && symbol.slice(0, 3)}
     </span>
   );
 }
