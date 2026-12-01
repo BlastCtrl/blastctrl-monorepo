@@ -1,7 +1,7 @@
 import { Badge } from "@/components/badge";
 import useQueryContext from "@/state/use-query-context";
 import type { MintReclaimer } from "@blastctrl/rent-reclaimer";
-import { CopyButton, Link } from "@blastctrl/ui";
+import { CopyButton } from "@blastctrl/ui";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/20/solid";
 import type { ReactNode } from "react";
 
@@ -59,11 +59,9 @@ export function AddressLine({
 export function MintRentReclaimer({
   reclaimer,
   wallet,
-  hasExcess,
 }: {
   reclaimer: MintReclaimer;
   wallet: string | null;
-  hasExcess: boolean;
 }) {
   const yours = <Badge color="green">Your connected wallet</Badge>;
 
@@ -79,19 +77,6 @@ export function MintRentReclaimer({
           <AddressLine address={reclaimer.address}>
             {isYours && yours}
           </AddressLine>
-          {isYours && hasExcess && (
-            <p>
-              To take it back, open{" "}
-              <Link
-                href="/spl-token-tools/reclaim-rent"
-                className="text-indigo-600 hover:text-indigo-800"
-              >
-                Reclaim excess rent
-              </Link>
-              , check your accounts, and add this mint by address under
-              Customize.
-            </p>
-          )}
         </>
       );
     }

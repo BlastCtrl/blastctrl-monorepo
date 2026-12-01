@@ -17,7 +17,8 @@ export default function MintRentPage() {
         <p>
           A token&apos;s mint account holds a SOL deposit (rent), like every
           account on Solana. An account can have more than the minimum required
-          rent. Since{" "}
+          rent, e.g. due to rent reduction or because of accidental transfers to
+          the account itself. Since{" "}
           <a
             href="https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0266-efficient-token-program.md"
             target="_blank"

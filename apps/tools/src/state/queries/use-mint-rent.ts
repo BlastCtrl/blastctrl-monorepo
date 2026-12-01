@@ -9,6 +9,9 @@ export type MintRentResult = {
   token: { name?: string; symbol?: string; image?: string };
 };
 
+export const mintRentKey = (mint: string, network: string) =>
+  ["mint-rent", mint, network] as const;
+
 /**
  * Whether `mint` is a token mint on the active cluster, how much of what it
  * holds is above the rent-exempt minimum, and who can withdraw that. Reads
@@ -19,7 +22,7 @@ export function useMintRent(mint: string) {
   const { rpc, dasAvailable, network } = useAppRpc();
 
   return useQuery<MintRentResult>({
-    queryKey: ["mint-rent", mint, network],
+    queryKey: mintRentKey(mint, network),
     enabled: isAddress(mint) && !!rpc,
     queryFn: async ({ signal }) => {
       if (!rpc) throw Error("RPC not available");

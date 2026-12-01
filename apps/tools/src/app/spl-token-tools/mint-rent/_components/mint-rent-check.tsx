@@ -1,6 +1,5 @@
 "use client";
 
-import { checkBackNote } from "@/app/spl-token-tools/reclaim-rent/_components/rent";
 import { TokenAvatar } from "@/app/spl-token-tools/reclaim-rent/_components/token-avatar";
 import { Badge } from "@/components/badge";
 import {
@@ -15,15 +14,14 @@ import {
   useMintRent,
   type MintRentResult,
 } from "@/state/queries/use-mint-rent";
-import { useRentStatus } from "@/state/queries/use-rent";
 import type { MintRentCheck as Check } from "@blastctrl/rent-reclaimer";
 import { Button, SpinnerIcon } from "@blastctrl/ui";
 import { useConnector } from "@solana/connector/react";
 import { isAddress } from "@solana/kit";
 import { useState } from "react";
+import type { CheckedMint } from "./mint-rent-account";
+import { MintRentReclaim } from "./mint-rent-reclaim";
 import { AddressLine, MintRentReclaimer } from "./mint-rent-reclaimer";
-
-type Mint = Extract<Check, { status: "mint" }>;
 
 /**
  * The form and what it found: paste a mint address, see what the mint holds
@@ -114,6 +112,7 @@ export function MintRentCheck() {
                 mint={data.check}
                 token={data.token}
                 wallet={account}
+                network={network}
               />
             ) : (
               <NotAMint
@@ -182,20 +181,26 @@ function MintResult({
   mint,
   token,
   wallet,
+  network,
 }: {
-  mint: Mint;
+  mint: CheckedMint;
   token: MintRentResult["token"];
   wallet: string | null;
+  network: string;
 }) {
-  const rentStatus = useRentStatus();
   const hasExcess = mint.excess > 0;
-  const symbol = token.symbol || mint.address.slice(0, 3);
   const sol = (lamports: number) => `${lamportsToSolString(lamports)} SOL`;
 
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <TokenAvatar symbol={symbol} image={token.image} muted={false} />
+        {/* Without an image the circle keeps its tint but stays empty. */}
+        <TokenAvatar
+          symbol={token.symbol || mint.address}
+          image={token.image}
+          muted={false}
+          initials={false}
+        />
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <h2 className="font-medium text-zinc-900">
@@ -220,8 +225,15 @@ function MintResult({
         <p className="mt-1 max-w-prose text-sm text-zinc-600">
           {hasExcess
             ? "This is what the mint holds above what its size requires. Withdrawing it leaves the mint and every token of it as they are."
-            : `This mint holds no more than its size requires, so there is nothing to take back. ${checkBackNote(rentStatus)}`}
+            : "This mint holds no more than its size requires, so there is nothing to take back."}
         </p>
+        <MintRentReclaim
+          // What a reclaim has to say belongs to one mint on one network.
+          key={`${mint.address} ${network}`}
+          mint={mint}
+          token={token}
+          wallet={wallet}
+        />
       </div>
 
       <DescriptionList>
@@ -245,11 +257,7 @@ function MintResult({
           {hasExcess ? "Who can reclaim it" : "Who could reclaim from it"}
         </h3>
         <div className="mt-2 max-w-prose space-y-3 text-sm text-zinc-600">
-          <MintRentReclaimer
-            reclaimer={mint.reclaimer}
-            wallet={wallet}
-            hasExcess={hasExcess}
-          />
+          <MintRentReclaimer reclaimer={mint.reclaimer} wallet={wallet} />
         </div>
       </section>
     </div>
