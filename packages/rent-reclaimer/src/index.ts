@@ -33,6 +33,7 @@ export {
 } from "./scan";
 export {
   ACCOUNT_STORAGE_OVERHEAD,
+  classifyGate,
   decodeFeature,
   FEATURE_PROGRAM_ADDRESS,
   ORIGINAL_LAMPORTS_PER_BYTE,

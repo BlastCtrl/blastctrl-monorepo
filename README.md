@@ -80,6 +80,22 @@ and config exports.
 configuration. The app imports the stylesheet and explicitly scans the UI
 package's source, so UI components do not need a separate CSS build.
 
+### Rent status endpoint
+
+`GET https://tools.blastctrl.com/status` returns the state of Solana's rent
+reduction (SIMD-0437) on mainnet as JSON: the live rate, when it last changed,
+and whether the next cut is pending. It is public and meant for scripts and AI
+chatbots, so treat its fields as a published contract (`PublicRentStatus` in
+`apps/tools/src/lib/rent-status.ts`).
+
+It reads through `RPC_ENDPOINT` and keeps the last good result in Redis. A
+result is reused for five minutes. After that a request waits for a new read,
+and gets the old result with `stale: true` only if the read fails.
+
+When a step goes live, set its `mainnetDate` in `RENT_REDUCTION_STEPS`
+(`packages/rent-reclaimer/src/rent-reduction.ts`). Until then the date comes
+from the block time of the gate's activation slot.
+
 ### Production domains
 
 The `apps/tools` Vercel project serves both `tools.blastctrl.com` and

@@ -93,6 +93,7 @@ describe("reclaim domain routing", () => {
   it.each([
     "https://tools.blastctrl.com/",
     "https://tools.blastctrl.com/sitemap.xml",
+    "https://tools.blastctrl.com/status",
     "https://tools.blastctrl.com/spl-token-tools/reclaim-rent",
     "http://localhost:3000/reclaim-sol",
     "https://preview.vercel.app/reclaim-sol",
