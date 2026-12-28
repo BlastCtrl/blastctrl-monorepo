@@ -2,11 +2,14 @@ import {
   address,
   fetchEncodedAccounts,
   type Address,
+  type FetchAccountsConfig,
   type GetMinimumBalanceForRentExemptionApi,
   type GetMultipleAccountsApi,
+  type MaybeEncodedAccount,
   type Rpc,
 } from "@solana/kit";
 
+const SYSTEM_PROGRAM_ADDRESS = address("11111111111111111111111111111111");
 export const FEATURE_PROGRAM_ADDRESS = address(
   "Feature111111111111111111111111111111111111",
 );
@@ -17,33 +20,41 @@ export const ACCOUNT_STORAGE_OVERHEAD = 128;
 
 /**
  * SIMD-0437's five steps. Each has its own feature gate and sets lamports
- * per byte outright, not relative to the step before it.
+ * per byte outright, not relative to the step before it. The gates are the
+ * ones Agave's feature set declares. `mainnetDate` is the UTC day the step
+ * went live on mainnet, or null if that isn't recorded here yet.
+ * @see https://solana.com/upgrades/reduced-rent
  */
 export const RENT_REDUCTION_STEPS = [
   {
     step: 1,
     featureId: address("4a6f7o7iTcA8hRDCrPLkSatnt5Ykxiu36wo5p1Tt12wC"),
     lamportsPerByte: 6333,
+    mainnetDate: "2026-09-03",
   },
   {
     step: 2,
     featureId: address("61BtM7BkDEE8Yq5fskEVAQT9mYA8qCejJWoLe5apqg81"),
     lamportsPerByte: 5080,
+    mainnetDate: "2026-09-11",
   },
   {
     step: 3,
-    featureId: address("Ftxb3ZKq7aNqgxDBbP7EonvR2RszZk9ctjdsTX38kQaz"),
+    featureId: address("rntCigrTppP5JdZz7K8TyN9sMzLdAcXp8SejYpVpX6D"),
     lamportsPerByte: 2575,
+    mainnetDate: "2026-12-09",
   },
   {
     step: 4,
-    featureId: address("GsUBNYNDPdMLHPD37TToHzrzcNcjpC9w5n1EcJk5iTaM"),
+    featureId: address("4FHGMQnBFgEQWE9YVqPQq1gdNUNJGWUC2xkHRgaiQGx6"),
     lamportsPerByte: 1322,
+    mainnetDate: null,
   },
   {
     step: 5,
-    featureId: address("mZdnRh9T2EbDNvqKjkCR3bvo5c816tJaojtE9Xs7iuY"),
+    featureId: address("4u5Ax8mtSGzGSQsG1cX8XKpizhocnmUTTdZyuxUfKgME"),
     lamportsPerByte: 696,
+    mainnetDate: null,
   },
 ] as const;
 
@@ -51,8 +62,10 @@ export const RENT_REDUCTION_STEPS = [
  * Where a step's feature gate stands. No feature account means nobody has
  * scheduled the step. An account without a slot means it goes live at the
  * next epoch boundary. An account with a slot went live at that slot.
+ * "unknown" is an account that is none of these.
  */
-export type RentGateStatus = "active" | "scheduled" | "not-scheduled";
+export type RentGateStatus =
+  "active" | "scheduled" | "not-scheduled" | "unknown";
 
 export type RentGate = {
   step: number;
@@ -97,28 +110,40 @@ export function rentExemptMinimum(dataLength: number, lamportsPerByte: number) {
   return (ACCOUNT_STORAGE_OVERHEAD + dataLength) * lamportsPerByte;
 }
 
+/**
+ * What the account at a gate's address says about the gate. Anyone can send
+ * SOL to the address before the gate is submitted, which leaves an ordinary
+ * System Program account there.
+ */
+export function classifyGate(
+  account: MaybeEncodedAccount,
+): Pick<RentGate, "status" | "activationSlot"> {
+  if (!account.exists || account.programAddress === SYSTEM_PROGRAM_ADDRESS) {
+    return { status: "not-scheduled", activationSlot: null };
+  }
+  if (account.programAddress === FEATURE_PROGRAM_ADDRESS) {
+    const activationSlot = decodeFeature(account.data);
+    if (activationSlot !== null) return { status: "active", activationSlot };
+    if (account.data[0] === 0) {
+      return { status: "scheduled", activationSlot: null };
+    }
+  }
+  return { status: "unknown", activationSlot: null };
+}
+
 /** The five feature gates, in step order, in one `getMultipleAccounts`. */
 export async function readRentGates(
   rpc: Rpc<GetMultipleAccountsApi>,
-  abortSignal?: AbortSignal,
+  config?: FetchAccountsConfig,
 ): Promise<RentGate[]> {
   const accounts = await fetchEncodedAccounts(
     rpc,
     RENT_REDUCTION_STEPS.map((s) => s.featureId),
-    { abortSignal },
+    config,
   );
   return accounts.map((account, i): RentGate => {
     const { step, featureId } = RENT_REDUCTION_STEPS[i]!;
-    if (!account.exists || account.programAddress !== FEATURE_PROGRAM_ADDRESS) {
-      return { step, featureId, status: "not-scheduled", activationSlot: null };
-    }
-    const activationSlot = decodeFeature(account.data);
-    return {
-      step,
-      featureId,
-      status: activationSlot === null ? "scheduled" : "active",
-      activationSlot,
-    };
+    return { step, featureId, ...classifyGate(account) };
   });
 }
 
@@ -141,7 +166,7 @@ export async function readRentReductionStatus(
 ): Promise<RentReductionStatus> {
   const [minimum, gates] = await Promise.all([
     rpc.getMinimumBalanceForRentExemption(0n).send({ abortSignal }),
-    readRentGates(rpc, abortSignal).catch(() => null),
+    readRentGates(rpc, { abortSignal }).catch(() => null),
   ]);
   return {
     readAt: now(),

@@ -1,6 +1,14 @@
-import { getBase64Decoder, type Address } from "@solana/kit";
+import {
+  address,
+  getBase64Decoder,
+  getBase64Encoder,
+  lamports,
+  type Address,
+  type MaybeEncodedAccount,
+} from "@solana/kit";
 import { describe, expect, it } from "vitest";
 import {
+  classifyGate,
   decodeFeature,
   FEATURE_PROGRAM_ADDRESS,
   readRentGates,
@@ -86,6 +94,50 @@ describe("rentExemptMinimum", () => {
   it("charges for the storage overhead on top of the data", () => {
     expect(rentExemptMinimum(165, 6960)).toBe(2_039_280);
     expect(rentExemptMinimum(165, 5080)).toBe(1_488_440);
+  });
+});
+
+describe("classifyGate", () => {
+  const gate = RENT_REDUCTION_STEPS[2].featureId;
+  const account = (owner: string, base64: string): MaybeEncodedAccount => ({
+    exists: true,
+    address: gate,
+    data: getBase64Encoder().encode(base64) as Uint8Array,
+    executable: false,
+    lamports: lamports(953_520n),
+    programAddress: address(owner),
+    space: 9n,
+  });
+
+  it("reads mainnet's step 3 gate as active, with its slot", () => {
+    expect(
+      classifyGate(account(FEATURE_PROGRAM_ADDRESS, "AQDllBwAAAAA")),
+    ).toEqual({ status: "active", activationSlot: 479_520_000n });
+  });
+
+  it("reads a feature without a slot as scheduled", () => {
+    expect(
+      classifyGate(account(FEATURE_PROGRAM_ADDRESS, "AAAAAAAAAAAA")),
+    ).toEqual({ status: "scheduled", activationSlot: null });
+  });
+
+  it("reads a missing or merely funded account as not scheduled", () => {
+    const notScheduled = { status: "not-scheduled", activationSlot: null };
+    expect(classifyGate({ exists: false, address: gate })).toEqual(
+      notScheduled,
+    );
+    expect(
+      classifyGate(account("11111111111111111111111111111111", "")),
+    ).toEqual(notScheduled);
+  });
+
+  it.each([
+    ["another owner", "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "AQ=="],
+    ["no data", FEATURE_PROGRAM_ADDRESS, ""],
+    ["a cut-off slot", FEATURE_PROGRAM_ADDRESS, "AQDl"],
+    ["another first byte", FEATURE_PROGRAM_ADDRESS, "AgAAAAAAAAAA"],
+  ])("doesn't guess at an account with %s", (_, owner, data) => {
+    expect(classifyGate(account(owner, data)).status).toBe("unknown");
   });
 });
 
